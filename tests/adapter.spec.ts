@@ -70,4 +70,25 @@ describe('workbuddy2api adapter', () => {
     expect(resolved.reasoning?.efforts.map(entry => entry.id)).toEqual(['off', 'low', 'high'])
     expect(resolved.reasoning?.defaultEffort).toBe('high')
   })
+
+  it('keeps the 0.2 resolved image cap and the 0.3 resolved image budget on both routes', () => {
+    const adapter = adapterOver([model('cn:hy3', 'cn'), model('global:gpt', 'global')])
+    // This plugin supplies resolved profiles directly, bypassing the host's
+    // config resolver. Assert the shape at the actual PiAiAdapter boundary.
+    const config = (adapter.adapter as unknown as {
+      config: { profiles: () => Map<string, Record<string, unknown>> }
+    }).config
+    for (const route of adapter.providers) {
+      const profile = config.profiles().get(route.id)
+      expect(profile).toMatchObject({
+        requestImageMaxBytes: 1_048_576, // 0.2 resolved name
+        maxImageBytes: 1_048_576, // 0.3 resolved name
+        maxRequestImageBytes: 20_971_520,
+        requestImagePixelBudget: 4_194_304,
+        maxRequestImages: 50,
+        imageOffloadCountQuantum: 10,
+        requestImageBudgetCount: 20,
+      })
+    }
+  })
 })
