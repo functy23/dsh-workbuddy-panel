@@ -388,9 +388,24 @@ export function createWorkBuddy2ApiAdapter(options: WorkBuddy2ApiAdapterOptions)
     modelErrors: new Map(),
     maxRequestImageBytes: 20_971_520,
     requestImagePixelBudget: 4_194_304,
+    // 0.2.x reads the resolved per-image cap as `requestImageMaxBytes`; 0.3.x
+    // resolves it as `maxImageBytes` (the old key became config-only). Each
+    // line ignores the key it does not know, so both stay for the peer range.
     requestImageMaxBytes: 1_048_576,
+    maxImageBytes: 1_048_576,
+    // Required on the 0.3.x resolved profile. Without `requestImageBudgetCount`
+    // the request image budget divides by undefined and every image request
+    // gets a NaN byte target; the other two replace 0.3.x's defaults for the
+    // same values the host resolves from configuration.
+    maxRequestImages: 50,
+    imageOffloadCountQuantum: 10,
+    requestImageBudgetCount: 20,
+    // `as unknown as` because `piProvider` crosses pi-ai generations: this
+    // plugin pins its own pi-ai copy (see pi-ai-version.ts) while dsh 0.3.x's
+    // llm-pi-ai types the provider with its own, newer copy. Providers cross
+    // that boundary as plain objects at runtime; only the nominal types differ.
     piProvider,
-  })
+  } as unknown as ResolvedPiAiProviderProfile)
 
   const buildProfiles = (): Map<string, ResolvedPiAiProviderProfile> => new Map([
     [providerId, profileFor(providerId, cnDisplayName, cnProvider)],
